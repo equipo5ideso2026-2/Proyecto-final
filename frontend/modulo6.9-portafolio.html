@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ernesto Investing AI · Portafolios</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+<script>
+  (function verificarSesion() {
+      const usuarioActivo = localStorage.getItem('investai_user');
+      if (!usuarioActivo) {
+        alert("🔒 Acceso denegado. Por favor, inicia sesión para acceder al sistema InvestAI.");
+        window.location.replace("modulo6.1-autenticacion.html");
+      }
+    })();
+  tailwind.config = { theme: { extend: { colors: { azulinst: '#1F3864', azulinst2: '#16294C', oro: '#C5961A', oroclaro: '#E4B94E', verdeok: '#3C8C5B', rojoalerta: '#B23B3B' }, fontFamily: { display: ['Georgia', 'Cambria', 'serif'], mono: ['Consolas', 'Menlo', 'monospace'] } } } }
+</script>
+<style>body { background-color: #10182B; }</style>
+</head>
+<body class="min-h-screen text-slate-100 font-sans">
+
+  <nav class="flex flex-wrap items-center justify-between gap-3 px-6 md:px-10 py-5 border-b border-azulinst/60">
+    <a href="index.html" class="font-mono text-xs text-slate-400 hover:text-oroclaro transition">← Volver al portal</a>
+    <div class="font-mono text-xs tracking-widest uppercase text-slate-400">Ernesto <span class="text-oroclaro font-semibold">Investing AI</span></div>
+    <div class="flex items-center gap-2 font-mono text-xs text-slate-400">
+      <span id="statusDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+      <span id="statusText">Verificando…</span>
+    </div>
+  </nav>
+
+  <header class="px-6 md:px-10 pt-9 pb-6">
+    <h1 class="font-display font-bold text-3xl md:text-4xl">Optimización de Portafolios</h1>
+    <p class="mt-2 text-slate-300 text-sm max-w-2xl">Rebalanceo automático mediante teoría de varianza media de Markowitz. Frontera eficiente generada vía Monte Carlo.</p>
+  </header>
+
+  <main class="px-6 md:px-10 pb-16 grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- Panel Izquierdo: Métricas y Pesos -->
+    <div class="space-y-6">
+      <div class="bg-azulinst2 border border-azulinst rounded-md p-5">
+        <h2 class="font-mono text-xs tracking-wide uppercase text-slate-400 mb-4">Portafolio Óptimo (Max Sharpe)</h2>
+        <div class="space-y-3 font-mono text-sm">
+          <div class="flex justify-between border-b border-azulinst pb-2">
+            <span class="text-slate-400">Retorno Esperado (Anual)</span><span id="valRetorno" class="text-verdeok font-bold">—</span>
+          </div>
+          <div class="flex justify-between border-b border-azulinst pb-2">
+            <span class="text-slate-400">Volatilidad (Riesgo)</span><span id="valVolatilidad" class="text-rojoalerta font-bold">—</span>
+          </div>
+          <div class="flex justify-between pb-2">
+            <span class="text-slate-400">Ratio de Sharpe</span><span id="valSharpe" class="text-oroclaro font-bold">—</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-azulinst2 border border-azulinst rounded-md p-5">
+        <h2 class="font-mono text-xs tracking-wide uppercase text-slate-400 mb-4">Asignación de Activos</h2>
+        <div class="space-y-4" id="asignacionActivos">
+          <div>
+            <div class="flex justify-between text-xs font-mono mb-1"><span class="text-slate-200">FSM</span><span id="pct-FSM" class="text-oroclaro">—</span></div>
+            <div class="w-full bg-azulinst rounded-full h-1.5"><div id="bar-FSM" class="bg-oro h-1.5 rounded-full" style="width: 0%"></div></div>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-mono mb-1"><span class="text-slate-200">VOLCABC1.LM</span><span id="pct-VOLCABC1.LM" class="text-oroclaro">—</span></div>
+            <div class="w-full bg-azulinst rounded-full h-1.5"><div id="bar-VOLCABC1.LM" class="bg-oro h-1.5 rounded-full" style="width: 0%"></div></div>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-mono mb-1"><span class="text-slate-200">ABX.TO</span><span id="pct-ABX.TO" class="text-oroclaro">—</span></div>
+            <div class="w-full bg-azulinst rounded-full h-1.5"><div id="bar-ABX.TO" class="bg-oro h-1.5 rounded-full" style="width: 0%"></div></div>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-mono mb-1"><span class="text-slate-200">BVN</span><span id="pct-BVN" class="text-oroclaro">—</span></div>
+            <div class="w-full bg-azulinst rounded-full h-1.5"><div id="bar-BVN" class="bg-oro h-1.5 rounded-full" style="width: 0%"></div></div>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-mono mb-1"><span class="text-slate-200">BHP</span><span id="pct-BHP" class="text-oroclaro">—</span></div>
+            <div class="w-full bg-azulinst rounded-full h-1.5"><div id="bar-BHP" class="bg-oro h-1.5 rounded-full" style="width: 0%"></div></div>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-mono mb-1"><span class="text-slate-200">CASH</span><span id="pct-CASH" class="text-oroclaro">—</span></div>
+            <div class="w-full bg-azulinst rounded-full h-1.5"><div id="bar-CASH" class="bg-oro h-1.5 rounded-full" style="width: 0%"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel Derecho: Gráfico Plotly -->
+    <div class="lg:col-span-2 bg-azulinst2 border border-azulinst rounded-md p-5">
+      <h2 class="font-mono text-xs tracking-wide uppercase text-slate-400 mb-4">Frontera Eficiente de Markowitz</h2>
+      <p id="portafolioMsg" class="font-mono text-xs text-slate-400 mb-2"></p>
+      <div id="efficientFrontier" class="w-full h-[450px]"></div>
+    </div>
+  </main>
+
+  <script>
+    const API_URL = sessionStorage.getItem('apiUrl');
+    const TICKERS = ["FSM", "VOLCABC1.LM", "ABX.TO", "BVN", "BHP"];
+    const msgEl = document.getElementById('portafolioMsg');
+
+    function pintarVacio(layout) {
+      Plotly.newPlot('efficientFrontier', [], layout, { responsive: true, displayModeBar: false });
+    }
+
+    function renderizarGrafico(frontera, actual, optimo) {
+      const traceNube = {
+        x: frontera.riesgo, y: frontera.retorno, mode: 'markers', type: 'scatter',
+        marker: { size: 5, color: frontera.riesgo.map((r, i) => (frontera.retorno[i] - 2) / r), colorscale: 'Viridis', showscale: true,
+          colorbar: { title: 'Sharpe Ratio', tickfont: {color: '#94A3B8'}, titlefont: {color: '#94A3B8'} } },
+        name: 'Carteras simuladas (Monte Carlo, API)'
+      };
+
+      const traceActual = {
+        x: [actual.riesgo], y: [actual.retorno], mode: 'markers', type: 'scatter',
+        marker: { symbol: 'circle', size: 14, color: '#94A3B8', line: {width: 1, color: '#FFFFFF'} },
+        name: 'Cartera actual'
+      };
+
+      const traceOptimo = {
+        x: [optimo.riesgo], y: [optimo.retorno], mode: 'markers', type: 'scatter',
+        marker: { symbol: 'star', size: 16, color: '#E4B94E', line: {width: 1, color: '#FFFFFF'} },
+        name: 'Óptimo (Max Sharpe)'
+      };
+
+      const layout = {
+        paper_bgcolor: '#16294C', plot_bgcolor: '#16294C', font: { color: '#94A3B8', family: 'Consolas, monospace' },
+        margin: { l: 50, r: 20, t: 30, b: 50 },
+        xaxis: { title: 'Volatilidad / Riesgo Anual (%)', gridcolor: '#1F3864' },
+        yaxis: { title: 'Retorno Esperado Anual (%)', gridcolor: '#1F3864' },
+        showlegend: true, legend: { font: { color: '#94A3B8', size: 10 } }
+      };
+
+      Plotly.newPlot('efficientFrontier', [traceNube, traceActual, traceOptimo], layout, { responsive: true, displayModeBar: false });
+    }
+
+    function pintarAsignacion(pesos) {
+      Object.keys(pesos).forEach(ticker => {
+        const barEl = document.getElementById(`bar-${ticker}`);
+        const pctEl = document.getElementById(`pct-${ticker}`);
+        if (barEl && pctEl) {
+          barEl.style.width = `${pesos[ticker]}%`;
+          pctEl.textContent = `${pesos[ticker].toFixed(1)}%`;
+        }
+      });
+    }
+
+    async function cargarPortafolio() {
+      if (!API_URL) {
+        document.getElementById('statusDot').className = 'w-2 h-2 rounded-full bg-rojoalerta';
+        document.getElementById('statusText').textContent = 'Sin API';
+        msgEl.textContent = 'Conecta la API desde el portal (index.html) para optimizar el portafolio.';
+        pintarVacio({ paper_bgcolor: '#16294C', plot_bgcolor: '#16294C' });
+        return;
+      }
+
+      document.getElementById('statusDot').className = 'w-2 h-2 rounded-full bg-verdeok';
+      document.getElementById('statusText').textContent = 'API conectada';
+      msgEl.textContent = 'Calculando la frontera eficiente con datos reales…';
+
+      // Cartera actual de referencia: equiponderada entre los 5 tickers, sin CASH.
+      // (Este módulo aún no tiene un formulario donde el usuario ingrese sus
+      // pesos reales; se puede reemplazar este arreglo por los pesos que
+      // ingrese el usuario en un futuro formulario.)
+      const activos = TICKERS.map(ticker => ({ ticker, peso: 100 / TICKERS.length }));
+
+      try {
+        const res = await fetch(`${API_URL}/api/portafolio/optimizar`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
+          body: JSON.stringify({ activos, capital_total: 100000 })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+
+        document.getElementById('valRetorno').textContent = `${data.optimo.retorno.toFixed(1)}%`;
+        document.getElementById('valVolatilidad').textContent = `${data.optimo.riesgo.toFixed(1)}%`;
+        document.getElementById('valSharpe').textContent = data.ratios.optimizado.sharpe.toFixed(2);
+
+        pintarAsignacion(data.optimo.pesos);
+        renderizarGrafico(data.frontera, data.actual, data.optimo);
+
+        msgEl.textContent = `Datos reales de /api/portafolio/optimizar · cartera actual de referencia equiponderada entre los 5 tickers.`;
+      } catch (err) {
+        document.getElementById('statusDot').className = 'w-2 h-2 rounded-full bg-rojoalerta';
+        document.getElementById('statusText').textContent = 'Error de conexión';
+        msgEl.textContent = `No se pudo calcular el portafolio: ${err.message}`;
+        pintarVacio({ paper_bgcolor: '#16294C', plot_bgcolor: '#16294C' });
+      }
+    }
+
+    cargarPortafolio();
+  </script>
+</body>
+</html>
